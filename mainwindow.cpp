@@ -23,6 +23,7 @@
 #include <QPainter>
 #include <QStyledItemDelegate>
 #include <QIcon>
+#include <QResizeEvent>
 
 #include <windows.h>
 #include <pdh.h>
@@ -314,6 +315,9 @@ void MainWindow::setupUiLayout()
     bodyLayout->addWidget(m_pages, 1);
     rootLayout->addLayout(bodyLayout, 1);
 
+    setupAssistant();
+    connect(m_navList, &QListWidget::currentRowChanged, this, &MainWindow::updateAssistantContent);
+
     m_navList->setCurrentRow(0);
     statusBar()->showMessage(QStringLiteral("Ініціалізація..."));
 }
@@ -585,4 +589,100 @@ void MainWindow::copyTableCell(int row, int col)
         QGuiApplication::clipboard()->setText(item->text());
         statusBar()->showMessage(QStringLiteral("Скопійовано в буфер: %1").arg(item->text()), 2500);
     }
+}
+void MainWindow::setupAssistant()
+{
+    // Кругла кнопка-аватарка помічника, прив'язана до centralWidget (плаває поверх інтерфейсу)
+    m_assistantBtn = new QPushButton(centralWidget());
+    m_assistantBtn->setObjectName("assistantBtn");
+    m_assistantBtn->setFixedSize(96, 96);
+    m_assistantBtn->setIcon(QIcon(QStringLiteral(":/assets/assistant.png")));
+    m_assistantBtn->setIconSize(QSize(86, 86));
+    m_assistantBtn->setCursor(Qt::PointingHandCursor);
+    m_assistantBtn->setToolTip(QStringLiteral("Натисніть, щоб відкрити або сховати підказку"));
+
+    // Спливаюча картка-хмарка з описом поточного розділу
+    m_assistantBubble = new QFrame(centralWidget());
+    m_assistantBubble->setObjectName("assistantBubble");
+    m_assistantBubble->setFixedWidth(300);
+    m_assistantBubble->hide();
+
+    auto *lay = new QVBoxLayout(m_assistantBubble);
+    lay->setContentsMargins(14, 12, 14, 12);
+    lay->setSpacing(6);
+
+    m_assistantTitle = new QLabel;
+    m_assistantTitle->setObjectName("assistantTitle");
+    m_assistantTitle->setWordWrap(true);
+
+    m_assistantText = new QLabel;
+    m_assistantText->setObjectName("assistantText");
+    m_assistantText->setWordWrap(true);
+
+    lay->addWidget(m_assistantTitle);
+    lay->addWidget(m_assistantText);
+    connect(m_pages, &QStackedWidget::currentChanged, this, &MainWindow::updateAssistantContent);
+    connect(m_assistantBtn, &QPushButton::clicked, this, [this]() {
+        updateAssistantContent(m_pages->currentIndex());
+        m_assistantBubble->setVisible(!m_assistantBubble->isVisible());
+        repositionAssistant();
+    });
+
+    updateAssistantContent(0);
+    repositionAssistant();
+}
+
+void MainWindow::updateAssistantContent(int pageIndex)
+{
+    static const QList<QPair<QString, QString>> kHelp = {
+        {QStringLiteral("Огляд системи"),
+         QStringLiteral("Тут зібрана коротка зведена конфігурація вашого ПК та живі індикатори CPU/RAM. Подвійний клік по будь-якому рядку копіює його в буфер обміну.")},
+        {QStringLiteral("Процесор (CPU)"),
+         QStringLiteral("Відображає модель, ядра, кеш-пам'ять, набори інструкцій (SSE/AVX) та базову й Turbo-частоту, зчитані через __cpuid, SMBIOS і WMI.")},
+        {QStringLiteral("Оперативна пам'ять (RAM)"),
+         QStringLiteral("Показує поточне використання пам'яті та деталі кожної фізичної планки: слот, виробника, стандарт DDR і тактову частоту.")},
+        {QStringLiteral("Відеосистема (GPU)"),
+         QStringLiteral("Перелік усіх відеоадаптерів (вбудованих і дискретних) із точним обсягом VRAM через DXGI, версією драйвера та частотою дисплея.")},
+        {QStringLiteral("Накопичувачі"),
+         QStringLiteral("Угорі - фізичні диски (SSD/HDD/NVMe), нижче - логічні розділи з файловою системою та залишком вільного місця.")},
+        {QStringLiteral("Мережеві адаптери"),
+         QStringLiteral("Список мережевих інтерфейсів (Wi-Fi, Ethernet, віртуальні), їхній статус, IPv4, MAC-адреса та швидкість каналу.")},
+        {QStringLiteral("ОС та материнська плата"),
+         QStringLiteral("Версія і білд Windows, мережеве ім'я комп'ютера, модель материнської плати та версія прошивки BIOS/UEFI.")},
+        {QStringLiteral("Бенчмарк системних API"),
+         QStringLiteral("Показує фактичний час опитування кожної підсистеми в мілісекундах - зручно порівнювати швидкість WinAPI, DXGI, IP Helper API та WMI.")}
+    };
+
+    if (pageIndex < 0 || pageIndex >= kHelp.size()) return;
+    m_assistantTitle->setText(kHelp[pageIndex].first);
+    m_assistantText->setText(kHelp[pageIndex].second);
+    repositionAssistant();
+}
+
+void MainWindow::repositionAssistant()
+{
+    if (!m_assistantBtn || !centralWidget()) return;
+    const QRect area = centralWidget()->rect();
+    const int margin = 16;
+
+    // Помічник у лівому нижньому кутку під бічним меню (по центру панелі 210 px)
+    const int navWidth = m_navList ? m_navList->width() : 210;
+    const int btnX = (navWidth - m_assistantBtn->width()) / 2;
+    const int btnY = area.bottom() - m_assistantBtn->height() - margin;
+    m_assistantBtn->move(btnX, btnY);
+    m_assistantBtn->raise();
+
+    // Хмарка-підказка з'являється праворуч від аватарки
+    if (m_assistantBubble && m_assistantBubble->isVisible()) {
+        m_assistantBubble->adjustSize();
+        m_assistantBubble->move(navWidth + 12,
+                                area.bottom() - m_assistantBubble->height() - margin);
+        m_assistantBubble->raise();
+    }
+}
+
+void MainWindow::resizeEvent(QResizeEvent *event)
+{
+    QMainWindow::resizeEvent(event);
+    repositionAssistant();
 }

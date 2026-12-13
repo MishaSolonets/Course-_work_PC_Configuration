@@ -32,6 +32,7 @@ qt_add_resources(Course_work_PC_Configuration "app_styles"
         assets/icons/network.svg
         assets/icons/motherboard.svg
         assets/icons/file-text-sparkles.svg
+        assets/assistant.png
 )
 target_link_libraries(Course_work_PC_Configuration
     PRIVATE

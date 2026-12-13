@@ -333,7 +333,9 @@ QList<NetworkAdapterInfo> SystemInfoCollector::collectNetwork(double &elapsedMs)
             na.name = QString::fromWCharArray(c->FriendlyName);
             na.description = QString::fromWCharArray(c->Description);
             na.status = (c->OperStatus == IfOperStatusUp) ? QStringLiteral("Підключено") : QStringLiteral("Відключено");
-            na.speedMbps = c->TransmitLinkSpeed / 1e6;
+            na.speedMbps = (c->TransmitLinkSpeed == ~0ULL || c->OperStatus != IfOperStatusUp)
+                               ? 0.0
+                               : (c->TransmitLinkSpeed / 1e6);
 
             QStringList mac;
             for (ULONG i = 0; i < c->PhysicalAddressLength; ++i)

@@ -10,10 +10,15 @@ class QPushButton;
 class QStackedWidget;
 class QTableWidget;
 class QTimer;
+class QFrame;
+class QResizeEvent;
 
 class MainWindow : public QMainWindow
 {
     Q_OBJECT
+
+protected:
+    void resizeEvent(QResizeEvent *event) override;
 
 public:
     explicit MainWindow(QWidget *parent = nullptr);
@@ -34,6 +39,10 @@ private:
 
     void *m_pdhQuery = nullptr;
     void *m_pdhCpuPerfCounter = nullptr;
+
+    void setupAssistant();
+    void updateAssistantContent(int pageIndex);
+    void repositionAssistant();
 
     SystemSnapshot m_snapshot;
     bool m_isScanning = false;
@@ -67,4 +76,8 @@ private:
     QTableWidget *m_benchmarkTable = nullptr;
 
     QTimer *m_liveTimer = nullptr;
+    QPushButton *m_assistantBtn = nullptr;
+    QFrame *m_assistantBubble = nullptr;
+    QLabel *m_assistantTitle = nullptr;
+    QLabel *m_assistantText = nullptr;
 };
