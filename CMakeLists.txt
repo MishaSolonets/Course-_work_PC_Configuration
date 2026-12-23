@@ -17,6 +17,16 @@ qt_add_executable(Course_work_PC_Configuration
     core/SystemInfoCollector.h
     core/SystemInfoCollector.cpp
     assets/icon.rc
+    core/SharedIoctl.h
+    core/KernelDriverClient.h
+    core/KernelDriverClient.cpp
+    StressTestWidget.h
+    StressTestWidget.cpp
+    core/SharedIoctl.h
+    core/KernelDriverClient.h
+    core/KernelDriverClient.cpp
+    StressTestWidget.h
+    StressTestWidget.cpp
 )
 
 qt_add_resources(Course_work_PC_Configuration "app_styles"
@@ -46,6 +56,7 @@ target_link_libraries(Course_work_PC_Configuration
         iphlpapi
         ws2_32
         pdh
+        advapi32
 )
 
 include(GNUInstallDirs)

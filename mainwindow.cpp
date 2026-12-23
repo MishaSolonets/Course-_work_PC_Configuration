@@ -1,5 +1,6 @@
 #include "mainwindow.h"
 #include "core/SystemInfoCollector.h"
+#include "StressTestWidget.h"
 
 #include <QClipboard>
 #include <QFrame>
@@ -320,6 +321,10 @@ void MainWindow::setupUiLayout()
 
     m_navList->setCurrentRow(0);
     statusBar()->showMessage(QStringLiteral("Ініціалізація..."));
+
+    auto *stressItem = new QListWidgetItem(QIcon(":/assets/icons/cpu.svg"), QStringLiteral("Стрес-тест"));
+    m_navList->addItem(stressItem);
+    m_pages->addWidget(new StressTestWidget(this));
 }
 
 QTableWidget *MainWindow::createInfoTable(const QStringList &headers)
@@ -650,7 +655,9 @@ void MainWindow::updateAssistantContent(int pageIndex)
         {QStringLiteral("ОС та материнська плата"),
          QStringLiteral("Версія і білд Windows, мережеве ім'я комп'ютера, модель материнської плати та версія прошивки BIOS/UEFI.")},
         {QStringLiteral("Бенчмарк системних API"),
-         QStringLiteral("Показує фактичний час опитування кожної підсистеми в мілісекундах - зручно порівнювати швидкість WinAPI, DXGI, IP Helper API та WMI.")}
+         QStringLiteral("Показує фактичний час опитування кожної підсистеми в мілісекундах - зручно порівнювати швидкість WinAPI, DXGI, IP Helper API та WMI.")},
+        {QStringLiteral("Стрес-тест (Ring 0)"),
+         QStringLiteral("Ця вкладка дозволяє навантажити ЦП і перевірити ОЗП на помилки, а наш драйвер ядра PcInfoDrv.sys у реальному часі зчитує температуру ядер, споживання у ватах (RAPL), напругу Vcore та статус тротлінгу.")}
     };
 
     if (pageIndex < 0 || pageIndex >= kHelp.size()) return;
